@@ -1,0 +1,49 @@
+- name: Generate SSH keypair
+  become: true
+  community.crypto.openssh_keypair:
+    path: /etc/ssh/ssh_host_key
+    type: ed25519
+    regenerate: full_idempotence
+
+- name: Sign host SSH key
+  become: true
+  ansible.builtin.shell: |
+    VAULT_ADDR=http://localhost:8100 \
+      vault write -field=signed_key ssh_host/sign/hosts \
+      cert_type=host \
+      public_key=@/etc/ssh/ssh_host_key.pub \
+      valid_principals={{ inventory_hostname }} \
+      > /etc/ssh/ssh_host_key-cert.pub
+
+- name: Copy renew-ssh-cert.sh
+  become: true
+  ansible.builtin.template:
+    src: renew-ssh-cert.sh
+    dest: /etc/cron.daily/renew-ssh-cert.sh
+    mode: u+rwx
+
+- name: Download SSH client CA certificate
+  become: true
+  ansible.builtin.get_url:
+    url: https://vault.engiqueer.net:8200/v1/ssh_client/public_key
+    dest: /etc/ssh/engiqueer-clients-cert.pub
+
+- name: Ensure /etc/ssh/principals/ exists
+  become: true
+  ansible.builtin.file:
+    path: /etc/ssh/principals/
+    state: directory
+
+- name: Copy ansible user principals
+  become: true
+  ansible.builtin.copy:
+    src: ansible-principals
+    dest: /etc/ssh/principals/ansible
+
+- name: Copy sshd_ca.conf
+  become: true
+  ansible.builtin.copy:
+    src: sshd_ca.conf
+    dest: /etc/ssh/sshd_config.d/
+  notify:
+    - Restart sshd

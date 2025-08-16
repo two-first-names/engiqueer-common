@@ -1,0 +1,21 @@
+- name: Create a group 'ansible'
+  become: true
+  ansible.builtin.group:
+    name: ansible
+
+- name: Create a user 'ansible' with a home directory
+  become: true
+  ansible.builtin.user:
+    name: ansible
+    group: ansible
+    create_home: yes
+    password: "*"
+    shell: /bin/bash
+
+- name: Allow the ansible user to run any commands
+  become: true
+  community.general.sudoers:
+    name: ansible
+    state: present
+    user: ansible
+    commands: ALL

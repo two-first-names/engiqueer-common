@@ -1,0 +1,49 @@
+- name: Install Python
+  become: true
+  apt:
+    name:
+      - certbot
+      - python3-certbot-nginx
+    state: present
+
+- name: Start renewal timer
+  become: true
+  service:
+    name: certbot.timer
+    enabled: true
+
+- name: "Copy Root CA"
+  become: true
+  copy:
+    src: "root.pem"
+    dest: "/usr/local/share/ca-certificates/engiqueer-root.crt"
+
+- name: "Install ca-certificates package"
+  become: true
+  apt:
+    name: "ca-certificates"
+    state: latest
+
+- name: "Install Root CA"
+  become: true
+  ansible.builtin.shell: "/usr/sbin/update-ca-certificates"
+
+- name: Copy certbot-fix-permissions.sh
+  become: true
+  copy:
+    owner: root
+    group: root
+    mode: "0755"
+    src: certbot-fix-permissions.sh
+    dest: /usr/local/bin/
+
+- name: "Get certificate"
+  become: true
+  command: |
+    certbot \
+      --server https://vault.engiqueer.net:8200/v1/pki_engiqueer/acme/directory \
+      --register-unsafely-without-email
+      --post-hook /usr/local/bin/certbot-fix-permissions.sh \
+      -n --nginx certonly -d {{ inventory_hostname }}
+  args:
+    creates: "/etc/letsencrypt/live/{{ inventory_hostname }}"

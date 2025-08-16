@@ -1,0 +1,2 @@
+vault_repository_url: "https://apt.releases.hashicorp.com"
+vault_repository_key_url: "{{ vault_repository_url }}/gpg"
