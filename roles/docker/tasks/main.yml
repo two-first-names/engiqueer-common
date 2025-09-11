@@ -1,0 +1,30 @@
+- name: Install required system packages
+  apt:
+    pkg:
+      - apt-transport-https
+      - ca-certificates
+      - curl
+    state: latest
+    update_cache: true
+
+- name: Add Docker Repository
+  deb822_repository:
+    name: docker
+    types: deb
+    uris: https://download.docker.com/linux/debian
+    suites: '{{ ansible_distribution_release }}'
+    components: stable
+    architectures: '{{ architecture }}'
+    signed_by: https://download.docker.com/linux/debian/gpg
+
+- name: Update apt and install docker-ce
+  apt:
+    name: docker-ce
+    state: latest
+    update_cache: true
+
+- name: Update apt and install docker-compose
+  apt:
+    name: docker-compose
+    state: latest
+    update_cache: true
